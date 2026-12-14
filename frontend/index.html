@@ -1,0 +1,740 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AnchorRemit v5 — Global USDC Escrow, Gemini AI Auto-Translate & Enforcer</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/stellar-sdk/12.3.0/stellar-sdk.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/stellar-freighter-api/2.0.0/index.min.js"></script>
+</head>
+<body>
+<!-- FULL-SCREEN AUTH GATEWAY (ĐĂNG NHẬP / ĐĂNG KÝ TRƯỚC KHI VÀO HỆ THỐNG) -->
+<div class="auth-gate" id="authGate">
+ <div class="auth-hero">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+   <div class="auth-brand">
+    <div class="logo">A</div>
+    <div><b style="font-size:18px;display:block">AnchorRemit</b><small style="color:#93c5fd;letter-spacing:1px">STELLAR TESTNET · SOROBAN ESCROW</small></div>
+   </div>
+   <select class="lang-sel" id="authLangSelect" onchange="changeUiLanguage(this.value)" style="background:#ffffff18;color:#fff;border-color:#ffffff35">
+    <option value="vi" style="color:#0f172a">🇻🇳 Tiếng Việt</option>
+    <option value="en" style="color:#0f172a">🇺🇸 English</option>
+    <option value="zh" style="color:#0f172a">🇨🇳 中文</option>
+    <option value="ja" style="color:#0f172a">🇯🇵 日本語</option>
+    <option value="ko" style="color:#0f172a">🇰🇷 한국어</option>
+   </select>
+  </div>
+
+  <div class="auth-hero-copy">
+   <span class="badge blue" style="background:#38bdf826;color:#7dd3fc;border:1px solid #38bdf845">🌐 Live on Stellar Testnet & Horizon API</span>
+   <h1>Nền tảng Ký quỹ Freelance Xuyên biên giới bằng Stellar & Soroban</h1>
+   <p>Đăng nhập hoặc tạo tài khoản mới để tự động khởi tạo ví Stellar Testnet riêng biệt, thực hiện giao dịch thanh toán on-chain thật, mở Trustline USDC và ký quỹ hợp đồng thông minh minh bạch.</p>
+   <div class="auth-feature-list">
+    <div class="auth-feat">
+     <div class="auth-feat-ico">🔑</div>
+     <div><b>Tự động cấp Ví Stellar Testnet (Friendbot) & Freighter</b><span>Mỗi tài khoản mới tự động được khởi tạo cặp khóa Stellar Testnet thật và nhận 10,000 XLM thử nghiệm từ Horizon Friendbot.</span></div>
+    </div>
+    <div class="auth-feat">
+     <div class="auth-feat-ico">💸</div>
+     <div><b>Giao dịch On-chain thật & Xác thực Stellar Explorer</b><span>Hỗ trợ thiết lập Trustline USDC, chuyển khoản Stellar Testnet trực tiếp giữa các tài khoản và kiểm tra mã băm TX Hash thật.</span></div>
+    </div>
+    <div class="auth-feat">
+     <div class="auth-feat-ico">⚖️</div>
+     <div><b>Smart Contract Soroban & Trọng tài 3 bên</b><span>Khóa quỹ ký quỹ, tự động giải ngân, thu phí dịch vụ 2% và phí khởi tạo khiếu nại 0.5% minh bạch.</span></div>
+    </div>
+   </div>
+  </div>
+
+  <div style="font-size:12px;color:#94a3b8;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px">
+   <span>© 2026 AnchorRemit Open-Source · Stellar Ecosystem</span>
+   <span>Network: <b style="color:#4ade80">Test SDF Network ; September 2015</b></span>
+  </div>
+ </div>
+
+ <div class="auth-panel-wrap">
+  <div class="auth-box">
+   <div class="auth-tabs">
+    <button type="button" class="auth-tab active" id="tabLoginBtn" onclick="switchGateAuthTab('login')">Đăng nhập</button>
+    <button type="button" class="auth-tab" id="tabRegisterBtn" onclick="switchGateAuthTab('signup')">Đăng ký tài khoản</button>
+   </div>
+
+   <!-- FORM ĐĂNG NHẬP -->
+   <form id="gateLoginForm" onsubmit="event.preventDefault();handleGateLogin()">
+    <h2>Chào mừng trở lại</h2>
+    <p class="auth-desc">Đăng nhập vào không gian làm việc & ví Stellar Testnet của bạn.</p>
+    <label class="field"><span>Email đăng nhập</span>
+     <input id="gateLoginEmail" type="email" required placeholder="nhap-email@example.com" value="freelancer@test.com">
+    </label>
+    <label class="field"><span>Mật khẩu</span>
+     <input id="gateLoginPass" type="password" required placeholder="••••••••" value="12345678">
+    </label>
+    <button type="submit" class="btn" style="width:100%;padding:11px;font-size:14px;margin-top:6px">Đăng nhập vào hệ thống →</button>
+
+    <div class="quick-demo-box">
+     <div class="muted" style="font-size:11px;text-align:center">Hoặc điền nhanh tài khoản trải nghiệm theo vai trò:</div>
+     <div class="quick-demo-grid">
+      <button type="button" class="quick-demo-btn" onclick="fillDemoLogin('client@test.com')">🏢 Khách hàng</button>
+      <button type="button" class="quick-demo-btn" onclick="fillDemoLogin('freelancer@test.com')">👨‍💻 Freelancer</button>
+      <button type="button" class="quick-demo-btn" onclick="fillDemoLogin('enforcer@test.com')">⚖️ Người xử phạt</button>
+     </div>
+    </div>
+   </form>
+
+   <!-- FORM ĐĂNG KÝ TÀI KHOẢN MỚI -->
+   <form id="gateRegisterForm" style="display:none" onsubmit="event.preventDefault();handleGateRegister()">
+    <h2>Tạo tài khoản mới</h2>
+    <p class="auth-desc">Hệ thống sẽ tự động tạo Ví Stellar Testnet & cấp XLM miễn phí khi đăng ký.</p>
+    <label class="field"><span>Họ và tên / Tên doanh nghiệp</span>
+     <input id="gateRegName" required placeholder="Ví dụ: Nguyễn Văn A">
+    </label>
+    <label class="field"><span>Email</span>
+     <input id="gateRegEmail" type="email" required placeholder="ten@example.com">
+    </label>
+    <label class="field"><span>Mật khẩu (tối thiểu 6 ký tự)</span>
+     <input id="gateRegPass" type="password" minlength="6" required placeholder="Nhập mật khẩu">
+    </label>
+    <label class="field"><span>Vai trò tham gia hệ thống</span>
+     <select id="gateRegRole">
+      <option value="freelancer">👨‍💻 Freelancer (Nhận dự án & Thanh toán USDC)</option>
+      <option value="client">🏢 Khách hàng (Đăng dự án & Tạo hợp đồng ký quỹ)</option>
+      <option value="enforcer">⚖️ Người xử phạt (Trọng tài phân xử tranh chấp)</option>
+     </select>
+    </label>
+    <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:#334155;margin:10px 0 14px;cursor:pointer">
+     <input type="checkbox" id="gateAutoCreateStellar" checked>
+     <span>Tự động tạo Ví Stellar Testnet & nhận XLM Testnet (Friendbot)</span>
+    </label>
+    <button type="submit" class="btn green" id="gateRegSubmitBtn" style="width:100%;padding:11px;font-size:14px">✨ Đăng ký & Khởi tạo Ví Stellar</button>
+   </form>
+  </div>
+ </div>
+</div>
+
+<div class="app hidden" id="mainApp">
+<div class="mobile-backdrop" id="mobileBackdrop" onclick="toggleMobileMenu(false)"></div>
+<aside class="sidebar" id="sidebar">
+ <div class="brand" style="justify-content:space-between">
+  <div style="display:flex;align-items:center;gap:10px"><div class="logo">A</div><div><b>AnchorRemit</b><small>GLOBAL USDC · AI v5</small></div></div>
+  <button class="mobile-menu-btn" onclick="toggleMobileMenu(false)" style="padding:4px 9px">✕</button>
+ </div>
+ <div class="nav-label" data-i18n="nav_workspace">WORKSPACE</div>
+ <div id="navItems"></div>
+ <div class="nav-label" data-i18n="nav_finance">TÀI CHÍNH, AI & ĐỒNG BỘ</div>
+ <button class="nav" data-page="payments"><span class="ico">◈</span> <span data-i18n="nav_wallet">Ví USDC & Ngân hàng</span></button>
+ <button class="nav" data-page="cloudsync"><span class="ico">☁</span> <span data-i18n="nav_cloud">AI Dịch thuật & Đồng bộ</span></button>
+ <div class="side-foot">
+  <div class="net"><span class="dot" id="netDot"></span><b id="netLabel">Stellar USDC Testnet</b><br><span style="padding-left:14px;color:#8795a6" id="netSub">Lưu trữ: Cục bộ</span></div>
+  <div class="user-mini" onclick="toggleMobileMenu(false);openProfileModal()" title="Hồ sơ cá nhân">
+   <div class="avatar" id="sideAvatar">NM</div>
+   <div style="flex:1;min-width:0">
+    <b id="sideName" style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Nguyễn Minh</b>
+    <small id="sideRole">Freelancer · Hồ sơ ✎</small>
+   </div>
+  </div>
+ </div>
+</aside>
+
+<main class="main">
+<header class="top">
+ <div class="crumb" id="crumb">AnchorRemit v5 / Tổng quan</div>
+ <div class="top-right">
+  <button class="mobile-menu-btn" onclick="toggleMobileMenu(true)" aria-label="Mở menu">☰</button>
+
+  <!-- BỘ CHỌN NGÔN NGỮ GIAO DIỆN & DỊCH TỰ ĐỘNG -->
+  <select class="lang-sel" id="uiLangSelect" onchange="changeUiLanguage(this.value)" title="Ngôn ngữ hiển thị & nhận tin nhắn">
+   <option value="vi">🇻🇳 Tiếng Việt</option>
+   <option value="en">🇺🇸 English</option>
+   <option value="zh">🇨🇳 中文</option>
+   <option value="ja">🇯🇵 日本語</option>
+   <option value="ko">🇰🇷 한국어</option>
+   <option value="es">🇪🇸 Español</option>
+   <option value="fr">🇫🇷 Français</option>
+   <option value="de">🇩🇪 Deutsch</option>
+   <option value="pt">🇵🇹 Português</option>
+   <option value="ar">🇸🇦 العربية</option>
+   <option value="hi">🇮🇳 हिन्दी</option>
+   <option value="th">🇹🇭 ไทย</option>
+   <option value="id">🇮🇩 Bahasa Indonesia</option>
+   <option value="ru">🇷🇺 Русский</option>
+  </select>
+
+  <span class="badge purple" id="currentRoleBadge">Freelancer</span>
+   <select id="roleModeSwitch" aria-label="Chuyển chế độ vai trò" title="Chuyển chế độ demo" onchange="switchRoleMode(this.value)" style="max-width:150px;padding:7px 9px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--navy);font-size:11px">
+    <option value="client">Khách hàng</option>
+    <option value="freelancer" selected>Freelancer</option>
+    <option value="enforcer">Trọng tài</option>
+   </select>
+
+  <!-- CHUÔNG THÔNG BÁO CHO CẢ 3 BÊN -->
+  <div class="bell-wrap">
+   <button class="bell-btn" onclick="toggleNotifDropdown()" title="Thông báo">🔔<span class="bell-badge" id="notifCount" style="display:none">0</span></button>
+   <div class="notif-dropdown" id="notifDropdown">
+    <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:8px;border-bottom:1px solid var(--line);margin-bottom:6px">
+     <b style="font-size:13px" data-i18n="notif_title">Thông báo của bạn</b>
+     <button class="linkbtn" style="font-size:11px" onclick="markAllNotifsRead()" data-i18n="notif_mark_read">Đánh dấu đã đọc</button>
+    </div>
+    <div id="notifList"></div>
+   </div>
+  </div>
+
+  <button class="btn soft sm" onclick="openProfileModal()">👤 <span class="hide-mobile" data-i18n="btn_profile">Hồ sơ</span></button>
+  <span id="walletTopStatus" class="badge blue hide-mobile">350 USDC</span>
+  <button class="btn sm" onclick="go('payments')" data-i18n="btn_wallet">Ví USDC</button>
+  <button class="btn danger sm" onclick="logoutUser()" title="Đăng xuất tài khoản">🚪 <span class="hide-mobile">Đăng xuất</span></button>
+ </div>
+</header>
+
+<div class="content">
+<!-- OVERVIEW -->
+<section class="section active" id="overview">
+ <div class="welcome">
+  <div>
+   <div class="eyebrow">GLOBAL STELLAR USDC · GEMINI AI TRANSLATOR & ENFORCER</div>
+   <h1 id="welcomeTitle" data-i18n="hero_title">Thanh toán xuyên biên giới bằng USDC ổn định, giao tiếp đa ngôn ngữ bằng AI.</h1>
+   <p class="sub" id="welcomeSub" data-i18n="hero_sub">Tự động chuyển đổi ngôn ngữ tin nhắn & yêu cầu chỉnh sửa giữa Khách hàng, Freelancer và Người xử phạt toàn cầu bằng Gemini AI.</p>
+  </div>
+  <button class="btn" id="primaryAction" onclick="primaryAction()" data-i18n="btn_explore">Khám phá dự án</button>
+ </div>
+ <div class="grid stats" id="stats"></div>
+ <div class="grid columns">
+  <div class="card">
+   <div class="card-head"><h3 id="feedTitle" data-i18n="open_projects">Dự án đang mở</h3><button class="btn alt sm" onclick="go('jobs')" data-i18n="view_all">Xem tất cả</button></div>
+   <div id="homeFeed"></div>
+  </div>
+  <div class="grid">
+   <div class="card wallet-card">
+    <div class="stat-top"><span data-i18n="wallet_bal_label">Số dư ví Stellar USDC</span><span class="badge blue">1 USDC ≈ 25,500 đ</span></div>
+    <div class="stat-num" id="overviewBalance">0.00 USDC</div>
+    <div class="muted" style="font-size:11px" id="overviewBankSummary">Ngân hàng liên kết: Chưa liên kết</div>
+    <div class="wallet-actions">
+     <button class="btn sm" style="background:#fff;color:#123d6b" onclick="go('payments')" data-i18n="btn_ramp">Nạp / Rút ngân hàng</button>
+     <button class="btn sm" style="background:#ffffff20;color:#fff;border:1px solid #ffffff50" onclick="go('cloudsync')" data-i18n="btn_ai_sync">🌐 Cài đặt AI & Đồng bộ</button>
+    </div>
+   </div>
+   <div class="card">
+    <div class="card-head"><h3 data-i18n="v5_features">Tính năng mới bản v5</h3><span class="badge purple">Global v5.0</span></div>
+    <div id="activity"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- JOBS -->
+<section class="section" id="jobs">
+ <div class="welcome">
+  <div><div class="eyebrow">GLOBAL USDC MARKETPLACE</div><h1 data-i18n="jobs_title">Dự án đang tuyển</h1><p class="sub" data-i18n="jobs_sub">Tìm công việc xuyên biên giới và gửi đề xuất kèm hồ sơ năng lực.</p></div>
+  <button class="btn" id="postJobBtn" onclick="openModal('projectModal')" data-i18n="btn_post_job">+ Đăng dự án</button>
+ </div>
+ <div class="toolbar">
+  <input class="search" id="jobSearch" placeholder="Search projects, skills..." oninput="renderJobs()">
+  <select class="filter" id="category" onchange="renderJobs()">
+   <option value="">All Categories / Tất cả</option>
+   <option>Development</option><option>Design</option><option>Marketing</option><option>Writing</option>
+  </select>
+ </div>
+ <div class="card" id="jobList"></div>
+</section>
+
+<!-- TALENT -->
+<section class="section" id="talent">
+ <div class="welcome"><div><div class="eyebrow">VERIFIED GLOBAL NETWORK</div><h1 data-i18n="talent_title">Danh sách Freelancer & Chuyên gia</h1><p class="sub" data-i18n="talent_sub">Hiển thị uy tín (Reputation Score), chuyên môn và mức giá USDC/giờ.</p></div></div>
+ <div class="toolbar"><input class="search" id="talentSearch" placeholder="Search talent, skills..." oninput="renderTalent()"></div>
+ <div class="grid talent-grid" id="talentList"></div>
+</section>
+
+<!-- PROPOSALS -->
+<section class="section" id="proposals">
+ <div class="welcome">
+  <div>
+   <div class="eyebrow">PROPOSALS & NEGOTIATION</div>
+   <h1 id="proposalHeading" data-i18n="prop_title">Đề xuất dự án & Thương lượng giá</h1>
+   <p class="sub" data-i18n="prop_sub">Xem hồ sơ ứng viên, chỉnh sửa ngân sách đề xuất, thêm ghi chú điều khoản của Khách hàng và gửi thông báo cho cả 3 bên.</p>
+  </div>
+ </div>
+ <div class="card" style="overflow-x:auto">
+  <table class="table">
+   <thead>
+    <tr>
+     <th data-i18n="th_proj_prof">DỰ ÁN & HỒ SƠ</th>
+     <th data-i18n="th_budget">NGÂN SÁCH (USDC)</th>
+     <th data-i18n="th_notes">GHI CHÚ & NỘI DUNG</th>
+     <th data-i18n="th_status">TRẠNG THÁI & THAO TÁC</th>
+    </tr>
+   </thead>
+   <tbody id="proposalRows"></tbody>
+  </table>
+ </div>
+</section>
+
+<!-- MESSAGES (TỰ ĐỘNG DỊCH SANG NGÔN NGỮ NGƯỜI NHẬN BẰNG GEMINI AI) -->
+<section class="section" id="messages">
+ <div class="welcome">
+  <div>
+   <div class="eyebrow">GEMINI AI CROSS-BORDER TRANSLATION CHAT</div>
+   <h1 data-i18n="msg_title">Trao đổi Đa ngôn ngữ & Gửi file</h1>
+   <p class="sub" data-i18n="msg_sub">Tin nhắn của đối tác sẽ tự động được Gemini AI dịch sang ngôn ngữ bạn đang chọn (kèm bản gốc để đối chiếu).</p>
+  </div>
+  <button class="btn ai sm" onclick="translateAllVisibleMessages()">🌐 Dịch lại hội thoại sang ngôn ngữ của tôi</button>
+ </div>
+ <div class="card">
+  <div class="toolbar">
+   <select class="filter" id="conversationSelect" onchange="renderConversation()"><option value="">Chọn cuộc trò chuyện</option></select>
+   <span class="badge purple" id="activeTranslationBadge">Gemini AI Auto-Translate: Bật</span>
+  </div>
+  <div id="conversationInfo" class="notice">Hãy tạo hợp đồng để mở kênh trao đổi đa ngôn ngữ và gửi tệp tin.</div>
+  <div id="chatlog" class="chatlog" style="min-height:260px;max-height:430px;overflow:auto;padding:14px;background:#f7f9fc;border-radius:12px"></div>
+  <div id="chatAttachmentPreview" style="margin-top:8px"></div>
+  <div class="compose" style="margin-top:12px">
+   <label class="btn alt sm" style="margin:0;cursor:pointer" title="Chèn file">
+    📎 File
+    <input type="file" id="chatFileInput" style="display:none" onchange="handleChatFileSelect(this)">
+   </label>
+   <input type="text" id="chatInput" placeholder="Nhập bằng ngôn ngữ của bạn (AI sẽ tự dịch cho người nhận)..." onkeydown="if(event.key==='Enter')sendMessage()">
+   <button class="btn" onclick="sendMessage()" data-i18n="btn_send">Gửi</button>
+  </div>
+ </div>
+</section>
+
+<!-- CONTRACTS -->
+<section class="section" id="contracts">
+ <div class="welcome">
+  <div>
+   <div class="eyebrow">USDC ESCROW · AUTO-RELEASE · REVISION & AI PENALTY</div>
+   <h1 data-i18n="ct_title">Hợp đồng ký quỹ USDC, Sửa bài & Xử phạt</h1>
+   <p class="sub" data-i18n="ct_sub">Hỗ trợ hợp đồng mẫu, đếm ngược tự động giải ngân, dịch yêu cầu chỉnh sửa đa ngôn ngữ và AI thẩm định tranh chấp.</p>
+  </div>
+  <button class="btn" id="createContractBtn" onclick="openCreateContract()" data-i18n="btn_new_ct">＋ Tạo hợp đồng ký quỹ</button>
+ </div>
+
+ <div class="tabs-bar" id="contractTabs">
+  <button class="tab-pill active" onclick="setContractFilter('all',this)">Tất cả hợp đồng</button>
+  <button class="tab-pill" onclick="setContractFilter('active',this)">Đang thực hiện</button>
+  <button class="tab-pill" onclick="setContractFilter('revision',this)">Cần chỉnh sửa</button>
+  <button class="tab-pill" onclick="setContractFilter('disputed',this)">Đang tranh chấp</button>
+  <button class="tab-pill" onclick="setContractFilter('done',this)">Đã hoàn thành</button>
+ </div>
+
+ <div id="contractList" class="grid" style="gap:14px"></div>
+</section>
+
+<!-- PAYMENTS / BANK & STELLAR USDC WALLET -->
+<section class="section" id="payments">
+ <div class="welcome">
+  <div>
+   <div class="eyebrow">STELLAR USDC ANCHOR RAMP · BANKING</div>
+   <h1 data-i18n="pay_title">Liên kết Ví Ngân hàng (VNĐ ↔ USDC) & Ví Stellar</h1>
+   <p class="sub">Chuyển đổi trực tiếp giữa tiền tệ nội địa và đồng ổn định USDC (1 USDC = 25,500 VNĐ) trên mạng lưới Stellar.</p>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+   <button class="btn green" onclick="openModal('bankLinkModal')">🏦 Liên kết Ví Ngân hàng</button>
+   <button class="btn" onclick="openModal('walletModal')">🔗 Liên kết Ví Stellar</button>
+  </div>
+ </div>
+
+ <div class="grid stats">
+  <div class="card"><div class="stat-top">Ví Ngân hàng liên kết</div><div class="stat-num" id="bankStatusStat" style="font-size:19px">Chưa liên kết</div><div class="trend" id="bankAccountStat">Bấm "Liên kết Ví Ngân hàng"</div></div>
+  <div class="card"><div class="stat-top">Số dư khả dụng (USDC)</div><div class="stat-num" id="walletBalance" style="font-size:23px">0.00 USDC</div><div class="muted" style="font-size:11px" id="vndEquivalent">≈ 0 VNĐ (1 USDC = 25,500 đ)</div></div>
+  <div class="card"><div class="stat-top">Địa chỉ ví Stellar (On-chain)</div><div class="wallet-address" id="walletAddress" style="margin-top:10px">Chưa liên kết ví Stellar</div><button class="linkbtn" style="margin-top:6px" onclick="copyAddress()">Sao chép địa chỉ</button></div>
+  <div class="card"><div class="stat-top">Điểm uy tín tài khoản</div><div class="stat-num" id="userReputationStat" style="font-size:21px">⭐ 5.0 / 5.0</div><div class="trend">Tăng khi hoàn thành đúng hạn</div></div>
+ </div>
+
+ <div class="card" id="dualWalletBridgeCard" style="margin:14px 0">
+  <div class="card-head" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+   <div><h3 style="margin:0">Ví Stellar đã liên kết · Varial / Freighter</h3>
+    <div class="muted" style="font-size:11px;margin-top:4px">AnchorRemit sử dụng trực tiếp ví Stellar bên ngoài để xem số dư và ký giao dịch USDC Testnet. Không cần tạo ví nội bộ trên Web.</div></div>
+   <span class="badge blue">Stellar Testnet</span>
+  </div>
+  <div style="border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px">
+   <b>Ví Stellar của bạn</b>
+   <div class="muted" style="font-size:11px;margin:5px 0 10px">Kết nối tiện ích Varial/Freighter để ký giao dịch. Dán Public Key chỉ dùng để xem địa chỉ/số dư, không đủ quyền ký chuyển tiền.</div>
+   <div id="bridgeExternalAddress" class="wallet-address" style="font-size:11px;word-break:break-all">Chưa kết nối ví Stellar</div>
+   <div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:9px">
+    <button class="btn sm" onclick="connectFreighterExtension()">Kết nối Varial / Freighter</button>
+    <button class="btn alt sm" onclick="openModal('walletModal')">Tùy chọn ví khác / Public Key</button>
+    <button class="btn alt sm" onclick="refreshDualWalletBridge()">Làm mới số dư</button>
+   </div>
+   <div class="muted" style="font-size:12px;margin-top:10px">Số dư USDC Testnet: <b id="bridgeExternalBalance">—</b></div>
+  </div>
+  <div id="bridgeLastTx" class="muted" style="font-size:11px;margin-top:8px">Giao dịch ký quỹ sẽ hiển thị trong mục hợp đồng.</div>
+  <div class="footnote" style="margin-top:9px;padding:9px 11px;background:#f8fafc;border-left:3px solid var(--blue);border-radius:7px;font-size:11px;line-height:1.55">
+   ℹ️ Giao dịch sử dụng ví Stellar bên ngoài trên Testnet. Ví cần có Trustline USDC và đủ XLM trả phí mạng. Không nhập hoặc chia sẻ Secret Key; hãy xác nhận giao dịch trực tiếp trong tiện ích ví.
+  </div>
+ </div>
+
+  <div class="card" style="margin:12px 0;padding:14px">
+   <b>Địa chỉ ví ký quỹ USDC Testnet (Escrow)</b>
+   <div class="muted" style="font-size:11px;margin:4px 0 8px">Nhập địa chỉ tài khoản Stellar G... làm nơi nhận USDC ký quỹ. Đây là ví Stellar thông thường, không phải địa chỉ Soroban Contract C....</div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <input id="escrowWalletAddressInput" style="flex:1;min-width:260px" placeholder="G... · Địa chỉ ví ký quỹ Testnet">
+    <button class="btn alt" onclick="saveEscrowWalletAddress()">Lưu địa chỉ Escrow</button>
+   </div>
+   <div id="escrowWalletConfigStatus" class="muted" style="font-size:11px;margin-top:6px">Chưa cấu hình địa chỉ ký quỹ.</div>
+  </div>
+ <div class="grid columns">
+  <div class="card">
+   <div class="card-head">
+    <h3>Cổng Nạp / Rút tiền qua Ngân hàng (VNĐ ↔ USDC)</h3>
+    <span class="badge">Stablecoin USDC · Không biến động giá</span>
+   </div>
+   <div id="linkedBankCardArea"></div>
+
+   <div class="split-control" style="margin-top:12px">
+    <div class="card" style="background:#f8fafc">
+     <h3 style="color:var(--navy);margin-bottom:8px">⬇️ Nạp tiền VNĐ → Nhận USDC</h3>
+     <p class="muted" style="font-size:11px;margin:0 0 10px">Chuyển VNĐ từ ngân hàng liên kết → Nhận USDC vào ví ký quỹ.</p>
+     <label class="field" style="margin:8px 0"><span>Số tiền nạp (VNĐ)</span>
+      <input type="number" id="depositVndInput" value="2550000" min="100000" step="255000" oninput="updateRampPreview()">
+     </label>
+     <div style="font-size:12px;background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;margin-bottom:10px;line-height:1.6">
+      <div style="display:flex;justify-content:space-between"><span class="muted">Giá trị quy đổi gộp:</span><b id="depositGrossUsdc">100.00 USDC</b></div>
+      <div style="display:flex;justify-content:space-between"><span class="muted">Phí chuyển đổi Anchor Ramp (0.1%):</span><span style="color:var(--amber);font-weight:600" id="depositFeeUsdc">-0.10 USDC</span></div>
+      <div style="display:flex;justify-content:space-between;border-top:1px dashed #cbd5e1;padding-top:4px;margin-top:4px"><span><b>Thực nhận vào ví USDC:</b></span><b style="color:var(--green)" id="depositUsdcPreview">99.90 USDC</b></div>
+     </div>
+     <button class="btn green" style="width:100%" onclick="executeBankDeposit()">Xác nhận Nạp USDC ngay</button>
+    </div>
+
+    <div class="card" style="background:#f8fafc">
+     <h3 style="color:var(--navy);margin-bottom:8px">⬆️ Rút USDC → Nhận tiền VNĐ</h3>
+     <p class="muted" style="font-size:11px;margin:0 0 10px">Quy đổi USDC trên Stellar → Chuyển thẳng VNĐ về thẻ ngân hàng.</p>
+     <label class="field" style="margin:8px 0"><span>Số lượng rút (USDC)</span>
+      <input type="number" id="withdrawUsdcInput" value="50" min="1" step="10" oninput="updateRampPreview()">
+     </label>
+     <div style="font-size:12px;background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;margin-bottom:10px;line-height:1.6">
+      <div style="display:flex;justify-content:space-between"><span class="muted">Giá trị quy đổi gộp:</span><b id="withdrawGrossVnd">1,275,000 VNĐ</b></div>
+      <div style="display:flex;justify-content:space-between"><span class="muted">Phí chuyển đổi & tất toán (0.1%):</span><span style="color:var(--amber);font-weight:600" id="withdrawFeeVnd">-1,275 VNĐ</span></div>
+      <div style="display:flex;justify-content:space-between;border-top:1px dashed #cbd5e1;padding-top:4px;margin-top:4px"><span><b>Thực nhận về Ngân hàng:</b></span><b style="color:var(--blue)" id="withdrawVndPreview">1,273,725 VNĐ</b></div>
+     </div>
+     <button class="btn" style="width:100%" onclick="executeBankWithdraw()">Xác nhận Rút về Ngân hàng</button>
+    </div>
+   </div>
+
+   <div class="footnote" style="margin-top:10px;padding:8px 12px;background:#f8fafc;border-left:3px solid var(--blue);border-radius:6px;line-height:1.55">
+    ℹ️ <b>Chú thích phí chuyển đổi tiền pháp định ↔ USDC:</b> Cổng thanh toán Stellar Anchor áp dụng mức phí chuyển đổi <b>0.1%</b> trên mỗi giao dịch nạp tiền pháp định (VNĐ → USDC) hoặc rút tiền về ngân hàng (USDC → VNĐ) để chi trả phí thanh khoản mạng lưới và chuyển khoản liên ngân hàng 24/7.
+   </div>
+
+   <div style="margin-top:18px">
+    <div class="card-head"><h3>Lịch sử Nạp / Rút Ngân hàng & Giao dịch USDC</h3><button class="btn alt sm" onclick="refreshWallet()">Làm mới</button></div>
+    <div id="bankRampHistory"></div>
+   </div>
+  </div>
+
+  <div class="card">
+   <div class="card-head">
+    <h3>Ví Blockchain Stellar Testnet (On-chain thật)</h3>
+    <span class="badge" id="stellarOnchainStatusBadge">Chưa kết nối</span>
+   </div>
+   <p class="muted" style="font-size:12px;line-height:1.6">Kết nối ví Freighter hoặc ví Testnet để thực hiện giao dịch thật trên mạng lưới Stellar Testnet & Horizon API:</p>
+   <div style="display:grid;gap:8px;margin:12px 0">
+    <button class="btn sm" onclick="connectFreighterExtension()">🦊 Kết nối tiện ích ví Freighter</button>
+    <button class="btn alt sm" onclick="createRealTestnetKeypair()">🔑 Tạo ví Stellar Testnet mới (Friendbot 10,000 XLM)</button>
+    <button class="btn soft sm" onclick="setupUsdcTrustlineOnTestnet()">🛡️ Thiết lập Trustline USDC Testnet (ChangeTrust)</button>
+    <button class="btn alt sm" onclick="openWalletExplorer()">🔍 Kiểm tra tài khoản trên Stellar Explorer</button>
+   </div>
+
+   <div class="stellar-onchain-box">
+    <b style="font-size:13px;color:var(--navy);display:block;margin-bottom:4px">📊 Số dư On-chain trực tiếp từ Horizon Testnet</b>
+    <div id="horizonLiveBalances" style="font-size:12px;color:#334155;margin-bottom:10px">Chưa tải số dư on-chain.</div>
+
+    <b style="font-size:13px;color:var(--navy);display:block;margin:8px 0 6px">🚀 Chuyển khoản On-chain thật (Stellar Testnet)</b>
+    <label class="field" style="margin:6px 0"><span>Địa chỉ ví nhận (Public Key G...)</span>
+     <input id="onchainDestInput" placeholder="G... (Dán địa chỉ ví Stellar Testnet nhận tiền)">
+    </label>
+    <div class="field-grid" style="margin:6px 0">
+     <label class="field" style="margin:0"><span>Số lượng gửi</span>
+      <input type="number" id="onchainAmountInput" value="5" min="0.1" step="0.5">
+     </label>
+     <label class="field" style="margin:0"><span>Loại tài sản (Asset)</span>
+      <select id="onchainAssetSelect">
+       <option value="XLM">XLM (Native Testnet)</option>
+       <option value="USDC">USDC (Testnet Asset)</option>
+      </select>
+     </label>
+    </div>
+    <button class="btn green sm" id="sendOnchainBtn" style="width:100%;margin-top:8px" onclick="sendRealStellarTestnetPayment()">⚡ Ký & Gửi giao dịch lên Stellar Testnet</button>
+    <div id="lastOnchainTxBox" style="margin-top:8px;font-size:11px"></div>
+   </div>
+
+   <div style="border-top:1px solid var(--line);padding-top:12px;margin-top:14px">
+    <h3 style="margin-bottom:8px">Lịch sử giao dịch On-chain (Horizon API)</h3>
+    <div id="walletTxList" class="empty" style="padding:15px">Chưa có dữ liệu on-chain.</div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- AI TRANSLATOR & CLOUD SYNC -->
+<section class="section" id="cloudsync">
+ <div class="welcome">
+  <div>
+   <div class="eyebrow">GEMINI AI TRANSLATION & MULTI-DEVICE CLOUD SYNC</div>
+   <h1>Cấu hình Gemini AI Dịch thuật & Đồng bộ nhiều máy</h1>
+   <p class="sub">Gắn Gemini API Key để dịch chuyên ngành chính xác 98% và kết nối Firebase để nhiều thiết bị ở các quốc gia dùng chung dữ liệu.</p>
+  </div>
+ </div>
+
+ <div class="grid columns">
+  <div class="card">
+   <div class="card-head">
+    <h3>1. Cấu hình Gemini API Key (AI Dịch thuật & Thẩm định)</h3>
+    <span class="badge purple" id="geminiKeyStatusBadge">Chế độ Dịch dự phòng</span>
+   </div>
+   <p class="muted" style="font-size:12px;line-height:1.6">Nhập <b>Gemini API Key</b> (lấy miễn phí tại <code>aistudio.google.com</code>) để AI tự động dịch tin nhắn, yêu cầu chỉnh sửa và phân tích bằng chứng tranh chấp theo ngữ cảnh IT/Fintech:</p>
+   <label class="field"><span>Google Gemini API Key</span>
+    <input type="password" id="geminiApiKeyInput" placeholder="AIzaSy...">
+   </label>
+   <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <button class="btn ai" onclick="saveGeminiApiKey()">✨ Lưu & Kích hoạt Gemini AI</button>
+    <button class="btn alt" onclick="clearGeminiApiKey()">Xóa Key (Dùng dịch tự động miễn phí)</button>
+   </div>
+   <div class="notice">
+    <b>Cơ chế hoạt động thông minh:</b><br>
+    • Khi có <b>Gemini API Key</b>: Hệ thống gọi trực tiếp mô hình <code>gemini-2.5-flash</code> để dịch chuẩn thuật ngữ hợp đồng và hỗ trợ AI Thẩm định.<br>
+    • Khi chưa nhập Key: Hệ thống tự động dùng API dịch miễn phí dự phòng để web vẫn dịch song ngữ ngay lập tức.
+   </div>
+  </div>
+
+  <div class="card">
+   <h3>2. Kết nối Firebase Realtime Database (Đồng bộ nhiều máy)</h3>
+   <p class="muted" style="font-size:12px;line-height:1.6">Dán đường dẫn <b>Database URL</b> từ Firebase Console (chế độ Test Mode) để Khách hàng, Freelancer và Người xử phạt ở xa dùng chung dữ liệu:</p>
+   <label class="field"><span>Firebase Realtime Database URL</span>
+    <input id="firebaseUrlInput" placeholder="https://ten-du-an-cua-ban-default-rtdb.firebaseio.com">
+   </label>
+   <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <button class="btn" onclick="saveFirebaseConfig()">☁ Kết nối & Đồng bộ ngay</button>
+    <button class="btn alt" onclick="disconnectFirebase()">Ngắt kết nối</button>
+   </div>
+   <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:14px">
+    <b style="font-size:13px">3. Xuất / Nhập nhanh dữ liệu (.JSON)</b>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+     <button class="btn soft sm" onclick="exportAllDataJson()">📤 Xuất file (.json)</button>
+     <label class="btn alt sm" style="cursor:pointer;margin:0">
+      📥 Nhập file (.json)
+      <input type="file" accept=".json" style="display:none" onchange="importAllDataJson(this)">
+     </label>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+</div>
+</main>
+</div>
+
+<!-- MODAL: CHỈNH TIỀN ĐỀ XUẤT & GHI CHÚ HỒ SƠ KHÁCH HÀNG -->
+<div class="modal-wrap" id="editProposalModal"><div class="modal" style="width:min(620px,100%)">
+ <div style="display:flex;justify-content:space-between;align-items:center">
+  <h2>Chỉnh sửa Tiền đề xuất & Ghi chú Khách hàng</h2>
+  <button class="linkbtn" onclick="closeModal()">✕</button>
+ </div>
+ <p class="modal-sub" id="editPropSubtitle">Điều chỉnh mức giá USDC, đính kèm thông tin profile và ghi chú thỏa thuận.</p>
+ <div class="notice" id="editPropCandidateProfile" style="background:#f8fafc;border-color:#cbd5e1;color:#1e293b"></div>
+ <label class="field"><span>Mức tiền đề xuất thỏa thuận mới (USDC)</span>
+  <input type="number" id="editPropBidInput" min="1" step="1">
+ </label>
+ <label class="field"><span>Thông tin Hồ sơ / Doanh nghiệp Khách hàng đính kèm</span>
+  <input id="editPropClientProfileInput" placeholder="Tên công ty, lĩnh vực, người phụ trách...">
+ </label>
+ <label class="field"><span>Ghi chú điều khoản & Yêu cầu bổ sung của Khách hàng (Tự động dịch cho Freelancer)</span>
+  <textarea id="editPropClientNoteInput" placeholder="Ghi rõ lý do điều chỉnh giá, yêu cầu kỹ thuật hoặc lưu ý..."></textarea>
+ </label>
+ <div class="modal-actions">
+  <button class="btn alt" onclick="closeModal()">Hủy</button>
+  <button class="btn" onclick="saveProposalNegotiation()">💾 Lưu & Gửi thông báo 3 bên</button>
+ </div>
+</div></div>
+
+<!-- MODAL: HỒ SƠ CÁ NHÂN -->
+<div class="modal-wrap" id="profileModal"><div class="modal" style="width:min(620px,100%)">
+ <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+  <div><h2 style="margin:0">Hồ sơ cá nhân (Profile)</h2><p class="modal-sub" style="margin:2px 0 0">Thông tin hiển thị kèm theo đề xuất và hợp đồng.</p></div>
+  <button class="linkbtn" onclick="closeModal()">✕</button>
+ </div>
+ <div class="profile-banner">
+  <div class="avatar" id="profModalAvatar">NM</div>
+  <div>
+   <h3 id="profModalName" style="margin:0;font-size:18px">Nguyễn Minh</h3>
+   <div class="muted" style="font-size:12px" id="profModalEmail">freelancer@test.com</div>
+   <div style="margin-top:6px"><span class="badge blue" id="profModalRoleBadge">Vai trò: Freelancer</span> <span class="badge amber" id="profModalRepBadge">⭐ 5.0 Uy tín</span></div>
+  </div>
+ </div>
+ <div class="field-grid">
+  <label class="field"><span>Họ và tên / Tên hiển thị</span><input id="profFullName"></label>
+  <label class="field"><span>Quốc gia / Khu vực</span><input id="profLocation"></label>
+ </div>
+ <div id="roleSpecificProfileFields"></div>
+ <label class="field"><span>Giới thiệu bản thân & Kinh nghiệm</span><textarea id="profBio"></textarea></label>
+ <div class="modal-actions">
+  <button class="btn alt" onclick="closeModal()">Đóng</button>
+  <button class="btn" onclick="saveUserProfile()">💾 Lưu hồ sơ cá nhân</button>
+ </div>
+</div></div>
+
+<!-- MODAL: LIÊN KẾT VÍ NGÂN HÀNG -->
+<div class="modal-wrap" id="bankLinkModal"><div class="modal">
+ <div style="display:flex;justify-content:space-between;align-items:center"><h2>Liên kết Tài khoản Ngân hàng</h2><button class="linkbtn" onclick="closeModal()">✕</button></div>
+ <p class="modal-sub">Liên kết tài khoản ngân hàng để nạp VNĐ quy đổi sang USDC hoặc rút USDC về tài khoản.</p>
+ <label class="field"><span>Chọn Ngân hàng / Ví điện tử</span>
+  <select id="bankNameSelect">
+   <option value="Vietcombank (VCB)">Vietcombank (VCB) — Ngân hàng Ngoại thương</option>
+   <option value="Techcombank (TCB)">Techcombank (TCB) — Ngân hàng Kỹ thương</option>
+   <option value="MB Bank">MB Bank — Ngân hàng Quân đội</option>
+   <option value="BIDV">BIDV — Ngân hàng Đầu tư & Phát triển</option>
+   <option value="ACB">ACB — Ngân hàng Á Châu</option>
+   <option value="VPBank">VPBank — Ngân hàng Việt Nam Thịnh Vượng</option>
+   <option value="MoMo / ZaloPay">Ví điện tử MoMo / ZaloPay (NAPAS 24/7)</option>
+  </select>
+ </label>
+ <label class="field"><span>Số tài khoản ngân hàng</span><input id="bankAccNumber" placeholder="Ví dụ: 1029384756"></label>
+ <label class="field"><span>Tên chủ tài khoản (In hoa không dấu)</span><input id="bankAccHolder" placeholder="NGUYEN VAN A"></label>
+ <div class="modal-actions">
+  <button class="btn alt" onclick="closeModal()">Hủy</button>
+  <button class="btn green" onclick="saveBankLink()">Xác nhận liên kết ngân hàng</button>
+ </div>
+</div></div>
+
+<!-- MODAL: TẠO HỢP ĐỒNG KÝ QUỸ USDC -->
+<div class="modal-wrap" id="createContractModal"><div class="modal contract-builder">
+ <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+  <div><h2>Tạo hợp đồng ký quỹ USDC & Quy chế xử phạt</h2><p class="modal-sub">Khóa ngân sách USDC, chọn mẫu hợp đồng và chỉ định Người xử phạt độc lập.</p></div>
+  <button class="linkbtn" onclick="closeModal()">✕</button>
+ </div>
+ <label class="field"><span>Chọn mẫu hợp đồng nhanh (Template)</span>
+  <select id="contractTemplateSelect" onchange="applyContractTemplate(this.value)">
+   <option value="custom">-- Tùy chỉnh từ đầu --</option>
+   <option value="dev">Mẫu 1: Lập trình Website / Smart Contract (2 mốc: 40% - 60%)</option>
+   <option value="design">Mẫu 2: Thiết kế UI/UX & Nhận diện thương hiệu (2 mốc: 30% - 70%)</option>
+   <option value="ai">Mẫu 3: Tích hợp AI & Xử lý dữ liệu (2 mốc: 50% - 50%)</option>
+  </select>
+ </label>
+ <label class="field"><span>Tên công việc</span><input id="ctTitle" placeholder="Phát triển hệ thống thanh toán Stellar USDC"></label>
+ <label class="field"><span>Mô tả, Ghi chú Khách hàng & Điều khoản nghiệm thu</span><textarea id="ctDesc" placeholder="Nêu rõ tiêu chí bàn giao, định dạng file bắt buộc và điều kiện vi phạm..."></textarea></label>
+ <div class="field-grid">
+  <label class="field"><span>Khách hàng (Hồ sơ của bạn)</span><input id="ctClientName" readonly></label>
+  <label class="field"><span>Freelancer (email tài khoản)</span><input id="ctFreelancer" type="email" placeholder="freelancer@test.com"></label>
+ </div>
+ <div class="field-grid">
+  <label class="field"><span>Người xử phạt độc lập (email)</span><input id="ctEnforcer" type="email" placeholder="enforcer@test.com"></label>
+  <label class="field"><span>Tỷ lệ phạt vi phạm (%)</span>
+   <select id="ctPenaltyRate">
+    <option value="10">10% giá trị mốc vi phạm</option>
+    <option value="20" selected>20% giá trị mốc vi phạm</option>
+    <option value="30">30% giá trị mốc vi phạm</option>
+    <option value="50">50% giá trị mốc vi phạm (Nghiêm trọng)</option>
+   </select>
+  </label>
+ </div>
+ <div style="display:flex;justify-content:space-between;align-items:center;margin:14px 0 6px"><b>Các mốc công việc (USDC)</b><button class="linkbtn" onclick="addContractMilestone()">＋ Thêm mốc</button></div>
+ <div id="contractMilestoneRows"></div>
+ <div class="budget-preview">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">
+   <span>Tổng ngân sách khóa vào Smart Contract Soroban:</span>
+   <span class="badge purple">Soroban → Contract USDC → Phân phối</span>
+  </div>
+  <strong><span id="contractTotal">100</span> USDC</strong>
+  <div style="margin-top:10px;padding-top:10px;border-top:1px dashed #c4b5fd;font-size:12px;display:grid;gap:4px">
+   <div style="display:flex;justify-content:space-between">
+    <span>Phí dịch vụ nền tảng AnchorRemit (2% khi giải ngân):</span>
+    <b style="color:#b45309">-<span id="contractPlatformFee">2.00</span> USDC</b>
+   </div>
+   <div style="display:flex;justify-content:space-between;font-size:13px">
+    <span>💰 <b>Ước lượng Freelancer thực nhận sau giải ngân:</b></span>
+    <b style="color:var(--green)"><span id="contractFreelancerNet">98.00</span> USDC</b>
+   </div>
+  </div>
+  <div style="margin-top:8px;font-size:11px;color:#5b4b8a;line-height:1.5;font-style:italic">
+   Nền tảng AnchorRemit áp dụng khoản phí dịch vụ 2% cho mỗi hợp đồng. Khoản phí này được khấu trừ từ giá trị thanh toán khi thực hiện giải ngân.
+  </div>
+ </div>
+ <div class="modal-actions"><button class="btn alt" onclick="closeModal()">Hủy</button><button class="btn" onclick="createContractFromForm()">⚡ Gọi Soroban & Khóa quỹ USDC</button></div>
+</div></div>
+
+<!-- MODAL: KHÁCH HÀNG YÊU CẦU CHỈNH SỬA (TỰ DỊCH SANG NGÔN NGỮ FREELANCER) -->
+<div class="modal-wrap" id="revisionModal"><div class="modal">
+ <div style="display:flex;justify-content:space-between;align-items:center">
+  <h2>Yêu cầu Freelancer chỉnh sửa bài nộp</h2>
+  <button class="linkbtn" onclick="closeModal()">✕</button>
+ </div>
+ <p class="modal-sub">Nhập bằng ngôn ngữ của bạn. AI sẽ tự động dịch sang ngôn ngữ của Freelancer kèm bản gốc để đối chiếu.</p>
+ <label class="field"><span>Chi tiết những điểm chưa đạt / cần chỉnh sửa</span>
+  <textarea id="revisionReasonInput" placeholder="Ví dụ: Please add transaction history screen and fix button color..."></textarea>
+ </label>
+ <div class="modal-actions">
+  <button class="btn alt" onclick="closeModal()">Hủy</button>
+  <button class="btn" style="background:var(--amber)" onclick="submitRevisionRequest()">Gửi yêu cầu chỉnh sửa</button>
+ </div>
+</div></div>
+
+<!-- MODAL: BÀN GIAO CÔNG VIỆC KÈM FILE -->
+<div class="modal-wrap" id="submitWorkModal"><div class="modal">
+ <div style="display:flex;justify-content:space-between;align-items:center"><h2>Bàn giao công việc & Đính kèm File</h2><button class="linkbtn" onclick="closeModal()">✕</button></div>
+ <p class="modal-sub">Tải lên tệp sản phẩm bàn giao. Hệ thống tạo mã băm SHA-256 và bật đếm ngược 48h nghiệm thu.</p>
+ <label class="field"><span>Ghi chú bàn giao & Link sản phẩm</span><textarea id="workNote" placeholder="Mô tả các phần đã hoàn thành hoặc đã sửa theo yêu cầu..."></textarea></label>
+ <label class="field"><span>Chọn tệp bàn giao (ZIP, PDF, Ảnh, Code...)</span>
+  <input type="file" id="workFileInput" multiple onchange="previewDeliverableFiles(this)">
+ </label>
+ <div id="deliverableFileList" class="file-box">Chưa chọn tệp tin nào.</div>
+ <div class="modal-actions"><button class="btn alt" onclick="closeModal()">Hủy</button><button class="btn" onclick="confirmSubmitDeliverable()">Xác nhận gửi bàn giao</button></div>
+</div></div>
+
+<!-- MODAL: BẢNG PHÁN QUYẾT CỦA NGƯỜI XỬ PHẠT (AI THẨM ĐỊNH ĐA NGÔN NGỮ) -->
+<div class="modal-wrap" id="arbitrationModal"><div class="modal" style="width:min(660px,100%)">
+ <div style="display:flex;justify-content:space-between;align-items:center"><h2>Phán quyết & Áp dụng Xử phạt USDC</h2><button class="linkbtn" onclick="closeModal()">✕</button></div>
+ <p class="modal-sub">AI Trợ lý đọc hiểu đa ngôn ngữ, quét file SHA-256 và đề xuất phán quyết bằng ngôn ngữ của Người xử phạt.</p>
+ <div class="notice" id="arbitrationCaseInfo"></div>
+
+ <div class="ai-copilot-box">
+  <div class="ai-copilot-head">
+   <div><b style="color:var(--purple);font-size:13px">✨ AI Trợ lý Thẩm định Bằng chứng (Gemini Enforcer Co-pilot)</b><div class="muted" style="font-size:11px">Quét hạn chót, file SHA-256, lịch sử yêu cầu sửa & hội thoại đa ngôn ngữ</div></div>
+   <button type="button" class="btn ai sm" id="runAiBtn" onclick="runAiEvidenceAudit()">✨ AI Phân tích & Gợi ý</button>
+  </div>
+  <div id="aiAuditOutput" style="display:none"></div>
+ </div>
+
+ <label class="field"><span>Xác định bên vi phạm hợp đồng</span>
+  <select id="arbFaultParty" onchange="updateArbitrationSplit()">
+   <option value="none">Không bên nào vi phạm (Chỉ chia lại theo tiến độ)</option>
+   <option value="freelancer">Freelancer vi phạm (Trễ hạn / Không sửa đúng yêu cầu) → Trừ phí phạt</option>
+   <option value="client">Khách hàng vi phạm (Hủy ngang / Quỵt duyệt) → Bồi thường phạt</option>
+  </select>
+ </label>
+ <label class="field"><span>Tỷ lệ hoàn thành công việc gốc của Freelancer (%)</span><input id="arbFreelancerPct" type="number" min="0" max="100" value="50" oninput="updateArbitrationSplit()"></label>
+ <div class="penalty-box" id="arbPenaltyPreview">Chưa áp dụng khoản phạt vi phạm.</div>
+ <div class="split-control" style="margin-top:12px">
+  <div class="card"><small>Thực nhận Freelancer (đã trừ phí 2%)</small><h3 id="arbFreelancerAmount">0 USDC</h3><div class="footnote" id="arbPlatformFeeNote">Phí dịch vụ 2%: 0.00 USDC</div></div>
+  <div class="card"><small>Thực hoàn Khách hàng</small><h3 id="arbClientAmount">0 USDC</h3></div>
+ </div>
+ <div class="footnote" style="margin-top:6px">Nền tảng AnchorRemit áp dụng khoản phí dịch vụ 2% cho mỗi hợp đồng. Khoản phí này được khấu trừ từ giá trị thanh toán khi thực hiện giải ngân.</div>
+ <div class="footnote" style="margin-top:4px;color:#b45309">⚖️ <b>Chú thích phí khiếu nại (0.5%):</b> Khi phát sinh yêu cầu khiếu nại tranh chấp, bên gửi yêu cầu khiếu nại chịu mức phí khởi tạo hồ sơ <b>0.5%</b> giá trị mốc tranh chấp (khấu trừ trực tiếp từ ví USDC của người yêu cầu).</div>
+ <label class="field"><span>Căn cứ xử phạt & Bằng chứng đã kiểm tra</span><textarea id="arbNote" rows="4" placeholder="Ghi rõ bằng chứng, mã băm file đã kiểm tra và lý do áp dụng mức phạt..."></textarea></label>
+ <div class="modal-actions"><button class="btn alt" onclick="closeModal()">Hủy</button><button class="btn" onclick="submitArbitrationDecision()">Ban hành phán quyết xử phạt</button></div>
+</div></div>
+
+<!-- MODAL: ĐĂNG NHẬP / TẠO TÀI KHOẢN -->
+<div class="modal-wrap" id="authModal"><div class="modal"><h2 id="authTitle">Tạo tài khoản mới</h2><p class="modal-sub" id="authSub">Tạo tài khoản cho Khách hàng, Freelancer hoặc Người xử phạt.</p><div id="signupFields"></div><div class="modal-actions"><button class="btn alt" onclick="closeModal()">Đóng</button><button class="btn" id="authSubmit" onclick="signup()">Tạo tài khoản</button></div><div class="switchline"><span id="switchText">Đã có tài khoản?</span><button class="linkbtn" id="switchAuth" onclick="toggleAuthMode()">Đăng nhập</button></div></div></div>
+
+<!-- MODAL: ĐĂNG DỰ ÁN -->
+<div class="modal-wrap" id="projectModal"><div class="modal"><h2>Đăng dự án mới (USDC)</h2><label class="field"><span>Tên dự án</span><input id="newTitle" placeholder="Xây dựng Smart Contract Soroban..."></label><label class="field"><span>Lĩnh vực</span><select id="newCategory"><option>Development</option><option>Design</option><option>Marketing</option><option>Writing</option></select></label><label class="field"><span>Ngân sách (USDC)</span><input id="newBudget" type="number" min="1" placeholder="500"></label><label class="field"><span>Mô tả & Yêu cầu</span><textarea id="newDesc" placeholder="Mô tả yêu cầu công việc..."></textarea></label><div class="modal-actions"><button class="btn alt" onclick="closeModal()">Hủy</button><button class="btn" onclick="addProject()">Đăng dự án</button></div></div></div>
+
+<!-- MODAL: GỬI ĐỀ XUẤT -->
+<div class="modal-wrap" id="proposalModal"><div class="modal"><h2>Gửi đề xuất dự án</h2><p class="modal-sub" id="proposalFor"></p><label class="field"><span>Mức giá đề xuất (USDC)</span><input id="bid" type="number" min="1" placeholder="300" oninput="updateProposalBidPreview()"></label><div style="background:#f5f3ff;border:1px solid #ddd6fe;border-radius:9px;padding:9px 12px;font-size:12px;margin-bottom:8px"><div style="display:flex;justify-content:space-between"><span>Phí dịch vụ nền tảng (2%):</span><b style="color:#b45309" id="propFeePreview">-6.00 USDC</b></div><div style="display:flex;justify-content:space-between;margin-top:3px"><span><b>Ước lượng Freelancer thực nhận:</b></span><b style="color:var(--green)" id="propNetPreview">294.00 USDC</b></div><div class="footnote" style="margin-top:5px;line-height:1.45">Nền tảng AnchorRemit áp dụng khoản phí dịch vụ 2% cho mỗi hợp đồng. Khoản phí này được khấu trừ từ giá trị thanh toán khi thực hiện giải ngân.</div></div><label class="field"><span>Lời giới thiệu & Kế hoạch thực hiện</span><textarea id="cover" placeholder="Giới thiệu kinh nghiệm, hồ sơ năng lực và cam kết tiến độ..."></textarea></label><div class="modal-actions"><button class="btn alt" onclick="closeModal()">Hủy</button><button class="btn" onclick="submitProposal()">Gửi đề xuất (Thông báo 3 bên)</button></div></div></div>
+
+<!-- MODAL: KẾT NỐI VÍ STELLAR -->
+<div class="modal-wrap" id="walletModal"><div class="modal">
+ <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px"><div class="logo">S</div><div><h2 style="margin:0">Liên kết Ví Stellar USDC</h2><div class="muted" style="font-size:11px">Stellar Testnet · Varial / Freighter · Horizon API</div></div></div>
+ <div style="display:grid;gap:10px">
+  <button class="btn" onclick="connectFreighterExtension()">1. Kết nối tiện ích ví Varial / Freighter</button>
+  <button class="btn alt" onclick="createRealTestnetKeypair()">2. Tạo ví Testnet mới & Nhận quỹ thử nghiệm</button>
+  <div style="border-top:1px solid var(--line);padding-top:10px;margin-top:4px">
+   <label class="field" style="margin:0"><span>3. Hoặc dán địa chỉ ví Stellar (Public Key G...)</span>
+    <div style="display:flex;gap:8px;margin-top:6px"><input id="manualPublicKey" placeholder="GABC...XYZ"><button class="btn soft" onclick="connectManualPublicKey()">Liên kết</button></div>
+   </label>
+  </div>
+ </div>
+ <div class="modal-actions"><button class="btn alt" onclick="closeModal()">Đóng</button></div>
+</div></div>
+
+<div class="toast" id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>

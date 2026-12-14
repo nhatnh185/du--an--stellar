@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: anchor-remit-stellar-testnet
+    runtime: static
+    staticPublishPath: ./frontend
+    headers:
+      - path: /*
+        name: Access-Control-Allow-Origin
+        value: "*"
